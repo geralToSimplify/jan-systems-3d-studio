@@ -4,6 +4,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Product } from "./types";
 import { buildPallet } from "./scene-builders/pallet";
 import { createProductBuilderContext } from "./scene-builders/context";
+import { loadCadModel } from "./scene-builders/cadModel";
 import { buildTombstone } from "./scene-builders/tombstone";
 import { buildVise } from "./scene-builders/vise";
 import { buildZeroPoint } from "./scene-builders/zeroPoint";
@@ -98,7 +99,10 @@ export default function Scene(props: Props) {
 
     const productRoot = new THREE.Group();
     scene.add(productRoot);
-    const builderContext = createProductBuilderContext(productRoot);
+    const proceduralRoot = new THREE.Group();
+    proceduralRoot.name = "procedural-fallback";
+    productRoot.add(proceduralRoot);
+    const builderContext = createProductBuilderContext(proceduralRoot);
     let dynamic: Record<string, THREE.Object3D>;
     let screw: THREE.Group | null = null;
     switch (props.product.kind) {
@@ -125,28 +129,60 @@ export default function Scene(props: Props) {
       }
     }
 
+    const selectable = [...builderContext.selectable];
     const originalMaterials = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
-    for (const mesh of builderContext.selectable) {
+    function registerSelectableMesh(mesh: THREE.Mesh) {
+      if (originalMaterials.has(mesh)) return;
       originalMaterials.set(mesh, mesh.material);
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map((material) => material.clone()) : mesh.material.clone();
+      selectable.push(mesh);
     }
+    for (const mesh of builderContext.selectable) registerSelectableMesh(mesh);
+
     function syncHighlight(selectedId: string | null) {
-      for (const mesh of builderContext.selectable) {
+      for (const mesh of selectable) {
         const originals = originalMaterials.get(mesh);
         if (!originals) continue;
         const source = Array.isArray(originals) ? originals : [originals];
         const currentMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
         currentMaterials.forEach((material, index) => {
-          const targetMaterial = material as HighlightMaterial;
+          const target = material as HighlightMaterial;
           const original = source[index] as HighlightMaterial | undefined;
-          if (!targetMaterial.emissive || !original?.emissive) return;
+          if (!target.emissive || !original?.emissive) return;
           const active = mesh.userData.componentId === selectedId;
-          targetMaterial.emissive.copy(active ? HIGHLIGHT : original.emissive);
-          targetMaterial.emissiveIntensity = active ? 0.42 : (original.emissiveIntensity ?? 1);
+          target.emissive.copy(active ? HIGHLIGHT : original.emissive);
+          target.emissiveIntensity = active ? 0.42 : (original.emissiveIntensity ?? 1);
         });
       }
     }
     syncHighlight(current.selectedPart);
+
+    let activeModel: "procedural" | "cad" = "procedural";
+    let loadedCadRoot: THREE.Group | null = null;
+    let disposed = false;
+    if (props.product.cadModel) {
+      const { url, nodeToComponentId } = props.product.cadModel;
+      loadCadModel(url, nodeToComponentId, new Set(props.product.components.map((component) => component.id)))
+        .then((cadRoot) => {
+          if (disposed) {
+            disposeObjectTree(cadRoot);
+            return;
+          }
+          cadRoot.name = "cad-model";
+          cadRoot.traverse((object) => {
+            const mesh = object as THREE.Mesh;
+            if (mesh.isMesh && typeof mesh.userData.componentId === "string") registerSelectableMesh(mesh);
+          });
+          loadedCadRoot = cadRoot;
+          productRoot.add(cadRoot);
+          proceduralRoot.visible = false;
+          activeModel = "cad";
+          syncHighlight(current.selectedPart);
+        })
+        .catch((error: unknown) => {
+          if (!disposed) console.warn(`[CAD] Could not load ${url}; keeping procedural model as fallback.`, error);
+        });
+    }
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
@@ -194,7 +230,6 @@ export default function Scene(props: Props) {
     const cameraTargets: Record<string, [number, number, number]> = { hero: [7.5, 5.5, 8.5], front: [0, 3.7, 11], side: [11, 4, 0], top: [0, 11, 0.01] };
     let lastCamera = "hero";
     let frame = 0;
-    let disposed = false;
     function animate() {
       if (disposed) return;
       frame = requestAnimationFrame(animate);
@@ -207,7 +242,7 @@ export default function Scene(props: Props) {
       (scene.fog as THREE.FogExp2).density = state.weather === "fog" ? 0.018 * state.intensity : state.weather === "rain" ? 0.006 * state.intensity : 0.003;
       particleMaterial.opacity = state.weather === "clear" ? 0 : state.intensity * (state.weather === "fog" ? 0.12 : 0.72);
       particleMaterial.size = state.weather === "snow" ? 0.075 : 0.035;
-      if (state.product.kind === "vise") {
+      if (activeModel === "procedural" && state.product.kind === "vise") {
         const halfTravel = (state.jawOpening / 160) * 1.48;
         dynamic["left-jaw"].position.x = -halfTravel;
         dynamic["right-jaw"].position.x = halfTravel;
@@ -216,7 +251,7 @@ export default function Scene(props: Props) {
         dynamic["left-jaw"].position.y = state.exploded * 0.8;
         dynamic["right-jaw"].position.y = state.exploded * 0.8;
         if (screw) screw.position.z = state.exploded * 1.25;
-      } else {
+      } else if (activeModel === "procedural") {
         const productGroup = Object.values(dynamic)[0];
         if (productGroup) productGroup.position.y = state.exploded * 0.6;
       }
@@ -272,7 +307,9 @@ export default function Scene(props: Props) {
     return () => {
       api.dispose();
       apiRef.current = null;
+      if (loadedCadRoot) disposeObjectTree(loadedCadRoot);
       scene.traverse((object) => {
+        if (object === loadedCadRoot) return;
         const mesh = object as THREE.Mesh;
         if (mesh.geometry) mesh.geometry.dispose();
         if (mesh.material) for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) material.dispose();
@@ -284,4 +321,12 @@ export default function Scene(props: Props) {
 
   useEffect(() => { apiRef.current?.update(props); }, [props]);
   return <div className="scene-host" ref={mountRef} />;
+}
+
+function disposeObjectTree(root: THREE.Object3D) {
+  root.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (mesh.geometry) mesh.geometry.dispose();
+    if (mesh.material) for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) material.dispose();
+  });
 }

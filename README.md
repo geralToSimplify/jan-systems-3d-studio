@@ -22,7 +22,8 @@ npm run preview
 ## O que já está implementado
 - Catálogo multi-produto com quatro famílias demonstradoras.
 - Visualizador Three.js com órbita, zoom e câmaras predefinidas.
-- Geometria procedural para HUMMCLAMP, módulo Zero-Point, palete e tombstone.
+- Construtores procedurais separados para HUMMCLAMP, Zero-Point, palete e tombstone.
+- Carregamento opcional de modelos glTF/GLB via `GLTFLoader`, com mapeamento de nós CAD para IDs de componentes e fallback procedural.
 - Abertura simétrica ilustrativa da morsa e rotação conceptual do fuso.
 - Vista explodida básica.
 - Presets atmosféricos Clear, Rain, Snow e Fog.
@@ -31,28 +32,41 @@ npm run preview
 - Exportação de resumo técnico em TXT.
 
 ## Importante — limitações de engenharia
-Os modelos e valores incluídos são demonstradores conceptuais. Não são desenhos de fabrico, não comprovam tolerâncias, forças de aperto, segurança, compatibilidade ou cinemática real. Antes de utilização industrial, substituir/validar geometria, materiais, tratamentos, dimensões, interfaces e cálculos com documentação de engenharia.
+Os modelos e valores incluídos são demonstradores conceptuais. Não são desenhos de fabrico, não comprovam tolerâncias, forças de aperto, segurança, compatibilidade ou cinemática real. Antes da utilização industrial, validar tudo com engenharia e documentação aprovada.
 
-## Preparação para CAD STEP
-O navegador não importa STEP diretamente nesta versão. Fluxo recomendado:
-1. Importar STEP num conversor CAD/server-side (por exemplo, OpenCascade).
-2. Converter para GLB/glTF.
-3. Guardar o GLB em `public/models/`.
-4. Integrar `GLTFLoader` no `Scene.tsx` e associar IDs de componentes aos nós do modelo.
-5. Manter a geometria procedural como fallback.
+## Preparar um modelo CAD para carregamento
+O navegador não importa STEP diretamente. Converta o STEP para GLB/glTF numa ferramenta CAD/server-side e guarde o ficheiro, por exemplo, em `public/models/`. O caminho público correspondente será `/models/nome-do-modelo.glb`.
 
-## Arquitetura sugerida para evolução
-- `src/products.ts`: catálogo e metadados dos produtos.
-- `src/Scene.tsx`: motor Three.js e construtores procedurais.
-- `src/App.tsx`: interface, estados e fluxos de utilização.
-- `src/types.ts`: contratos de dados.
-- `public/models/`: modelos GLB aprovados.
-- Próxima camada: API/backend, autenticação, base de dados de produtos, versionamento CAD, permissões e armazenamento de documentos.
+Na definição do produto, configure `cadModel.url` e associe os nomes exatos dos nós exportados aos IDs já presentes em `components`:
+
+```ts
+{
+  // restantes propriedades do produto...
+  cadModel: {
+    url: "/models/hummclamp.glb",
+    nodeToComponentId: {
+      "CAD_Base": "base",
+      "CAD_Jaw_Left": "left-jaw",
+      "CAD_Jaw_Right": "right-jaw",
+      "CAD_Screw": "lead-screw"
+    }
+  }
+}
+```
+
+O mapa usa o nome exato do nó glTF como chave e o ID estável do componente como valor. Os IDs são validados contra `components`; nomes inexistentes são reportados na consola. Um carregamento falhado ou um mapa sem malhas válidas mantém o modelo procedural visível como fallback. Sem `cadModel`, o produto continua totalmente procedural.
+
+## Arquitetura
+- `products.ts`: catálogo e metadados dos produtos.
+- `Scene.tsx`: motor Three.js, seleção, highlighting e renderização.
+- `scene-builders/context.ts`: materiais e contexto de construção partilhados.
+- `scene-builders/{vise,zeroPoint,pallet,tombstone}.ts`: construtores por produto.
+- `scene-builders/cadModel.ts`: carregamento GLTF e associação de IDs CAD.
+- `public/models/`: modelos GLB aprovados (adicionar ao projeto quando disponíveis).
+- `App.tsx`: interface, estado e fluxos de utilização.
+- `types.ts`: contratos de dados.
 
 ## Próximas entregas recomendadas
-1. Corrigir/validar a sincronização de seleção de componentes e highlighting.
-2. Extrair construtores 3D para módulos separados por produto.
-3. Implementar GLTFLoader com mapa de IDs CAD.
-4. Adicionar cotas e secções técnicas.
-5. Adicionar persistência de configurações e BOM exportável.
-6. Implementar testes de performance e recuperação WebGL.
+1. Adicionar cotas e secções técnicas.
+2. Adicionar persistência de configurações e BOM exportável.
+3. Implementar testes de performance e recuperação WebGL.
