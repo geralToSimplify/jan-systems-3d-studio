@@ -1,0 +1,145 @@
+{
+  "id": "vmc-moving-column",
+  "name": "Centro de maquinação vertical — coluna móvel",
+  "family": "fresagem",
+  "description": "Mesa fixa na base; coluna desloca-se em X e Y; cabeçote em Z. Comum em mesas longas e peças pesadas.",
+  "typicalUse": [
+    "Peças longas ou pesadas",
+    "Maquinação pendular (duas zonas de trabalho)"
+  ],
+  "axes": [
+    {
+      "id": "X",
+      "kind": "linear",
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "drivesComponentId": "x-carriage"
+    },
+    {
+      "id": "Y",
+      "kind": "linear",
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "drivesComponentId": "column"
+    },
+    {
+      "id": "Z",
+      "kind": "linear",
+      "direction": [
+        0,
+        0,
+        1
+      ],
+      "drivesComponentId": "spindle-head"
+    }
+  ],
+  "components": [
+    {
+      "id": "base",
+      "name": "Base / barramento",
+      "role": "base",
+      "parentId": null,
+      "motion": "fixed"
+    },
+    {
+      "id": "table",
+      "name": "Mesa (fixa)",
+      "role": "table",
+      "parentId": "base",
+      "motion": "fixed"
+    },
+    {
+      "id": "x-carriage",
+      "name": "Carro longitudinal",
+      "role": "saddle",
+      "parentId": "base",
+      "motion": "moving",
+      "axisId": "X"
+    },
+    {
+      "id": "column",
+      "name": "Coluna móvel",
+      "role": "column",
+      "parentId": "x-carriage",
+      "motion": "moving",
+      "axisId": "Y"
+    },
+    {
+      "id": "spindle-head",
+      "name": "Cabeçote",
+      "role": "spindle-head",
+      "parentId": "column",
+      "motion": "moving",
+      "axisId": "Z"
+    },
+    {
+      "id": "spindle",
+      "name": "Spindle",
+      "role": "spindle",
+      "parentId": "spindle-head",
+      "motion": "fixed"
+    },
+    {
+      "id": "tool-changer",
+      "name": "Trocador de ferramentas",
+      "role": "tool-changer",
+      "parentId": "base",
+      "motion": "fixed"
+    },
+    {
+      "id": "enclosure",
+      "name": "Carenagem",
+      "role": "enclosure",
+      "parentId": "base",
+      "motion": "fixed"
+    }
+  ],
+  "requiredSpecs": [
+    {
+      "key": "tableSize",
+      "label": "Dimensões da mesa",
+      "neededBy": "EP-05"
+    },
+    {
+      "key": "workEnvelope",
+      "label": "Envelope de trabalho",
+      "neededBy": "EP-05"
+    },
+    {
+      "key": "maxTableLoadKg",
+      "label": "Carga máxima na mesa",
+      "neededBy": "EP-06"
+    },
+    {
+      "key": "tSlots",
+      "label": "Ranhuras em T (n.º × largura × passo)",
+      "neededBy": "EP-06"
+    },
+    {
+      "key": "spindleNoseToTable",
+      "label": "Distância nariz do spindle → mesa",
+      "neededBy": "EP-07"
+    },
+    {
+      "key": "spindleTaper",
+      "label": "Cone do spindle",
+      "neededBy": "EP-07"
+    }
+  ],
+  "requiredReferences": [
+    {
+      "key": "tableReference",
+      "label": "Posição de referência da mesa"
+    },
+    {
+      "key": "spindleCenter",
+      "label": "Referência do centro do spindle"
+    }
+  ]
+}

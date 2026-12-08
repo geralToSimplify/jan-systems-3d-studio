@@ -1,0 +1,134 @@
+{
+  "id": "lathe-2-axis",
+  "name": "Torno CNC 2 eixos",
+  "family": "torneamento",
+  "description": "Carro em Z ao longo do eixo do spindle; carro transversal em X; torreta. Eixo do spindle horizontal (X mundo).",
+  "typicalUse": [
+    "Peças de revolução",
+    "Veios, casquilhos, flanges"
+  ],
+  "axes": [
+    {
+      "id": "Z",
+      "kind": "linear",
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "drivesComponentId": "carriage"
+    },
+    {
+      "id": "X",
+      "kind": "linear",
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "drivesComponentId": "cross-slide"
+    }
+  ],
+  "components": [
+    {
+      "id": "bed",
+      "name": "Barramento",
+      "role": "bed",
+      "parentId": null,
+      "motion": "fixed"
+    },
+    {
+      "id": "headstock",
+      "name": "Cabeçote fixo",
+      "role": "headstock",
+      "parentId": "bed",
+      "motion": "fixed"
+    },
+    {
+      "id": "spindle",
+      "name": "Spindle / bucha",
+      "role": "spindle",
+      "parentId": "headstock",
+      "motion": "fixed"
+    },
+    {
+      "id": "carriage",
+      "name": "Carro longitudinal",
+      "role": "carriage",
+      "parentId": "bed",
+      "motion": "moving",
+      "axisId": "Z"
+    },
+    {
+      "id": "cross-slide",
+      "name": "Carro transversal",
+      "role": "cross-slide",
+      "parentId": "carriage",
+      "motion": "moving",
+      "axisId": "X"
+    },
+    {
+      "id": "turret",
+      "name": "Torreta",
+      "role": "turret",
+      "parentId": "cross-slide",
+      "motion": "fixed"
+    },
+    {
+      "id": "tailstock",
+      "name": "Contraponto",
+      "role": "tailstock",
+      "parentId": "bed",
+      "motion": "fixed"
+    },
+    {
+      "id": "enclosure",
+      "name": "Carenagem",
+      "role": "enclosure",
+      "parentId": "bed",
+      "motion": "fixed"
+    }
+  ],
+  "requiredSpecs": [
+    {
+      "key": "swingOverBed",
+      "label": "Diâmetro admissível sobre o barramento",
+      "neededBy": "EP-05"
+    },
+    {
+      "key": "maxTurningDiameter",
+      "label": "Diâmetro máximo de torneamento",
+      "neededBy": "EP-05"
+    },
+    {
+      "key": "maxTurningLength",
+      "label": "Comprimento máximo de torneamento",
+      "neededBy": "EP-05"
+    },
+    {
+      "key": "barCapacity",
+      "label": "Passagem de barra",
+      "neededBy": "EP-06"
+    },
+    {
+      "key": "chuckSize",
+      "label": "Dimensão da bucha",
+      "neededBy": "EP-06"
+    },
+    {
+      "key": "turretStations",
+      "label": "N.º de estações da torreta",
+      "neededBy": "EP-07"
+    }
+  ],
+  "requiredReferences": [
+    {
+      "key": "spindleCenter",
+      "label": "Face da bucha / centro do spindle"
+    },
+    {
+      "key": "turretReference",
+      "label": "Referência da torreta (estação 1)"
+    }
+  ]
+}

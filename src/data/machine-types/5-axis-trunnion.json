@@ -1,0 +1,176 @@
+{
+  "id": "5-axis-trunnion",
+  "name": "Centro de 5 eixos — berço (trunnion)",
+  "family": "fresagem",
+  "description": "Base VMC (X/Y/Z) com berço basculante A e mesa rotativa C.",
+  "typicalUse": [
+    "Peças complexas 3+2 e 5 eixos contínuos",
+    "Ex.: Hermle C, DMG MORI DMU, Haas UMC"
+  ],
+  "axes": [
+    {
+      "id": "X",
+      "kind": "linear",
+      "direction": [
+        -1,
+        0,
+        0
+      ],
+      "drivesComponentId": "x-carriage"
+    },
+    {
+      "id": "Y",
+      "kind": "linear",
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "drivesComponentId": "saddle"
+    },
+    {
+      "id": "Z",
+      "kind": "linear",
+      "direction": [
+        0,
+        0,
+        1
+      ],
+      "drivesComponentId": "spindle-head"
+    },
+    {
+      "id": "A",
+      "kind": "rotary",
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "drivesComponentId": "trunnion"
+    },
+    {
+      "id": "C",
+      "kind": "rotary",
+      "direction": [
+        0,
+        0,
+        1
+      ],
+      "drivesComponentId": "rotary-table"
+    }
+  ],
+  "components": [
+    {
+      "id": "base",
+      "name": "Base",
+      "role": "base",
+      "parentId": null,
+      "motion": "fixed"
+    },
+    {
+      "id": "saddle",
+      "name": "Sela",
+      "role": "saddle",
+      "parentId": "base",
+      "motion": "moving",
+      "axisId": "Y"
+    },
+    {
+      "id": "x-carriage",
+      "name": "Carro X",
+      "role": "carriage",
+      "parentId": "saddle",
+      "motion": "moving",
+      "axisId": "X"
+    },
+    {
+      "id": "trunnion",
+      "name": "Berço basculante",
+      "role": "trunnion",
+      "parentId": "x-carriage",
+      "motion": "moving",
+      "axisId": "A"
+    },
+    {
+      "id": "rotary-table",
+      "name": "Mesa rotativa",
+      "role": "rotary-table",
+      "parentId": "trunnion",
+      "motion": "moving",
+      "axisId": "C"
+    },
+    {
+      "id": "column",
+      "name": "Coluna",
+      "role": "column",
+      "parentId": "base",
+      "motion": "fixed"
+    },
+    {
+      "id": "spindle-head",
+      "name": "Cabeçote",
+      "role": "spindle-head",
+      "parentId": "column",
+      "motion": "moving",
+      "axisId": "Z"
+    },
+    {
+      "id": "spindle",
+      "name": "Spindle",
+      "role": "spindle",
+      "parentId": "spindle-head",
+      "motion": "fixed"
+    },
+    {
+      "id": "tool-changer",
+      "name": "Trocador de ferramentas",
+      "role": "tool-changer",
+      "parentId": "column",
+      "motion": "fixed"
+    },
+    {
+      "id": "enclosure",
+      "name": "Carenagem",
+      "role": "enclosure",
+      "parentId": "base",
+      "motion": "fixed"
+    }
+  ],
+  "requiredSpecs": [
+    {
+      "key": "rotaryTableDiameter",
+      "label": "Diâmetro da mesa rotativa",
+      "neededBy": "EP-05"
+    },
+    {
+      "key": "workEnvelope",
+      "label": "Envelope de trabalho",
+      "neededBy": "EP-05"
+    },
+    {
+      "key": "maxTableLoadKg",
+      "label": "Carga máxima na mesa",
+      "neededBy": "EP-06"
+    },
+    {
+      "key": "spindleNoseToTable",
+      "label": "Distância nariz do spindle → mesa",
+      "neededBy": "EP-07"
+    },
+    {
+      "key": "spindleTaper",
+      "label": "Cone do spindle",
+      "neededBy": "EP-07"
+    }
+  ],
+  "requiredReferences": [
+    {
+      "key": "rotaryCenter",
+      "label": "Centro de rotação A/C (pivot)"
+    },
+    {
+      "key": "spindleCenter",
+      "label": "Referência do centro do spindle"
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "id": "gantry-fixed-bridge",
+  "name": "Pórtico (dupla coluna) — ponte fixa",
+  "family": "fresagem",
+  "description": "Mesa em X entre duas colunas; carro em Y na travessa; ram em Z.",
+  "typicalUse": [
+    "Moldes grandes",
+    "Peças de grande dimensão e peso"
+  ],
+  "axes": [
+    {
+      "id": "X",
+      "kind": "linear",
+      "direction": [
+        -1,
+        0,
+        0
+      ],
+      "drivesComponentId": "table"
+    },
+    {
+      "id": "Y",
+      "kind": "linear",
+      "direction": [
+        0,
+        1,
+        0
+      ],
+      "drivesComponentId": "saddle"
+    },
+    {
+      "id": "Z",
+      "kind": "linear",
+      "direction": [
+        0,
+        0,
+        1
+      ],
+      "drivesComponentId": "ram"
+    }
+  ],
+  "components": [
+    {
+      "id": "base",
+      "name": "Base",
+      "role": "base",
+      "parentId": null,
+      "motion": "fixed"
+    },
+    {
+      "id": "table",
+      "name": "Mesa",
+      "role": "table",
+      "parentId": "base",
+      "motion": "moving",
+      "axisId": "X"
+    },
+    {
+      "id": "column-left",
+      "name": "Coluna esquerda",
+      "role": "column",
+      "parentId": "base",
+      "motion": "fixed"
+    },
+    {
+      "id": "column-right",
+      "name": "Coluna direita",
+      "role": "column",
+      "parentId": "base",
+      "motion": "fixed"
+    },
+    {
+      "id": "cross-rail",
+      "name": "Travessa",
+      "role": "cross-rail",
+      "parentId": "column-left",
+      "motion": "fixed"
+    },
+    {
+      "id": "saddle",
+      "name": "Carro da travessa",
+      "role": "saddle",
+      "parentId": "cross-rail",
+      "motion": "moving",
+      "axisId": "Y"
+    },
+    {
+      "id": "ram",
+      "name": "Ram",
+      "role": "ram",
+      "parentId": "saddle",
+      "motion": "moving",
+      "axisId": "Z"
+    },
+    {
+      "id": "spindle",
+      "name": "Spindle",
+      "role": "spindle",
+      "parentId": "ram",
+      "motion": "fixed"
+    },
+    {
+      "id": "tool-changer",
+      "name": "Trocador de ferramentas",
+      "role": "tool-changer",
+      "parentId": "base",
+      "motion": "fixed"
+    },
+    {
+      "id": "enclosure",
+      "name": "Carenagem",
+      "role": "enclosure",
+      "parentId": "base",
+      "motion": "fixed"
+    }
+  ],
+  "requiredSpecs": [
+    {
+      "key": "tableSize",
+      "label": "Dimensões da mesa",
+      "neededBy": "EP-05"
+    },
+    {
+      "key": "workEnvelope",
+      "label": "Envelope de trabalho",
+      "neededBy": "EP-05"
+    },
+    {
+      "key": "maxTableLoadKg",
+      "label": "Carga máxima na mesa",
+      "neededBy": "EP-06"
+    },
+    {
+      "key": "tSlots",
+      "label": "Ranhuras em T (n.º × largura × passo)",
+      "neededBy": "EP-06"
+    },
+    {
+      "key": "spindleNoseToTable",
+      "label": "Distância nariz do spindle → mesa",
+      "neededBy": "EP-07"
+    },
+    {
+      "key": "spindleTaper",
+      "label": "Cone do spindle",
+      "neededBy": "EP-07"
+    },
+    {
+      "key": "distanceBetweenColumns",
+      "label": "Distância entre colunas",
+      "neededBy": "EP-07"
+    }
+  ],
+  "requiredReferences": [
+    {
+      "key": "tableReference",
+      "label": "Posição de referência da mesa"
+    },
+    {
+      "key": "spindleCenter",
+      "label": "Referência do centro do spindle"
+    }
+  ]
+}

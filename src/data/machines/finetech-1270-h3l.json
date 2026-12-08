@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "finetech-1270-h3l",
+  "manufacturer": "Finetech",
+  "model": "1270 H3L",
+  "typologyId": "vmc-fixed-column",
+  "axisData": {},
+  "specs": {},
+  "references": {},
+  "notes": [
+    "Tipologia atribuída como hipótese (VMC de coluna fixa), por confirmar. Cursos, referências, mesa e envelope não documentados — não inventados."
+  ]
+}
