@@ -1,0 +1,158 @@
+{
+  "id": "hmc",
+  "name": "Centro de maquinação horizontal",
+  "family": "fresagem",
+  "description": "Coluna em X, cabeçote em Y (vertical), mesa em Z com mesa rotativa B e troca de paletes. Spindle horizontal.",
+  "typicalUse": [
+    "Peças multi-face com tombstones/cubes",
+    "Produção em série com paletes"
+  ],
+  "axes": [
+    {
+      "id": "X",
+      "kind": "linear",
+      "direction": [
+        1,
+        0,
+        0
+      ],
+      "drivesComponentId": "column"
+    },
+    {
+      "id": "Y",
+      "kind": "linear",
+      "direction": [
+        0,
+        0,
+        1
+      ],
+      "drivesComponentId": "spindle-head"
+    },
+    {
+      "id": "Z",
+      "kind": "linear",
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "drivesComponentId": "z-carriage"
+    },
+    {
+      "id": "B",
+      "kind": "rotary",
+      "direction": [
+        0,
+        0,
+        1
+      ],
+      "drivesComponentId": "rotary-table"
+    }
+  ],
+  "components": [
+    {
+      "id": "base",
+      "name": "Base em T",
+      "role": "base",
+      "parentId": null,
+      "motion": "fixed"
+    },
+    {
+      "id": "column",
+      "name": "Coluna",
+      "role": "column",
+      "parentId": "base",
+      "motion": "moving",
+      "axisId": "X"
+    },
+    {
+      "id": "spindle-head",
+      "name": "Cabeçote",
+      "role": "spindle-head",
+      "parentId": "column",
+      "motion": "moving",
+      "axisId": "Y"
+    },
+    {
+      "id": "spindle",
+      "name": "Spindle horizontal",
+      "role": "spindle",
+      "parentId": "spindle-head",
+      "motion": "fixed"
+    },
+    {
+      "id": "z-carriage",
+      "name": "Carro da mesa",
+      "role": "carriage",
+      "parentId": "base",
+      "motion": "moving",
+      "axisId": "Z"
+    },
+    {
+      "id": "rotary-table",
+      "name": "Mesa rotativa",
+      "role": "rotary-table",
+      "parentId": "z-carriage",
+      "motion": "moving",
+      "axisId": "B"
+    },
+    {
+      "id": "pallet-changer",
+      "name": "Trocador de paletes",
+      "role": "pallet-changer",
+      "parentId": "base",
+      "motion": "fixed"
+    },
+    {
+      "id": "tool-changer",
+      "name": "Trocador de ferramentas",
+      "role": "tool-changer",
+      "parentId": "base",
+      "motion": "fixed"
+    },
+    {
+      "id": "enclosure",
+      "name": "Carenagem",
+      "role": "enclosure",
+      "parentId": "base",
+      "motion": "fixed"
+    }
+  ],
+  "requiredSpecs": [
+    {
+      "key": "palletSize",
+      "label": "Dimensões da palete",
+      "neededBy": "EP-05"
+    },
+    {
+      "key": "workEnvelope",
+      "label": "Envelope de trabalho",
+      "neededBy": "EP-05"
+    },
+    {
+      "key": "maxTableLoadKg",
+      "label": "Carga máxima na palete",
+      "neededBy": "EP-06"
+    },
+    {
+      "key": "rotaryTableDiameter",
+      "label": "Diâmetro de interferência da mesa rotativa",
+      "neededBy": "EP-07"
+    },
+    {
+      "key": "spindleTaper",
+      "label": "Cone do spindle",
+      "neededBy": "EP-07"
+    }
+  ],
+  "requiredReferences": [
+    {
+      "key": "rotaryCenter",
+      "label": "Centro de rotação da mesa B"
+    },
+    {
+      "key": "spindleCenter",
+      "label": "Referência do centro do spindle"
+    }
+  ]
+}

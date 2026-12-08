@@ -28,8 +28,6 @@ export type SourcedValue<T> = {
   reference?: string;
 };
 
-export type MachineType = "vmc" | "hmc" | "gantry" | "lathe" | "5-axis";
-
 export type LinearAxisId = "X" | "Y" | "Z";
 export type RotaryAxisId = "A" | "B" | "C";
 export type AxisId = LinearAxisId | RotaryAxisId;
@@ -48,7 +46,11 @@ export type ReferencePosition = {
 export type MachineAxis = {
   id: AxisId;
   kind: "linear" | "rotary";
-  /** Direção unitária do deslocamento FÍSICO do componente para valores de eixo positivos (referencial máquina, Z vertical). */
+  /**
+   * Eixo linear: direção unitária do deslocamento FÍSICO do componente para valores positivos.
+   * Eixo rotativo: eixo de rotação (regra da mão direita para valores positivos).
+   * Referencial mundo da máquina: Z vertical para cima, Y positivo para trás (lado oposto ao operador).
+   */
   direction: Vec3;
   /** ID do componente que este eixo desloca. */
   drivesComponentId: string;
@@ -70,6 +72,17 @@ export type ComponentRole =
   | "spindle"
   | "tool-changer"
   | "enclosure"
+  | "ram"
+  | "cross-rail"
+  | "trunnion"
+  | "rotary-table"
+  | "bed"
+  | "headstock"
+  | "carriage"
+  | "cross-slide"
+  | "turret"
+  | "tailstock"
+  | "pallet-changer"
   | "other";
 
 export type MachineComponent = {
@@ -98,7 +111,22 @@ export type MachineSpecs = {
   spindleTaper?: SourcedValue<string>;
   spindlePowerKw?: SourcedValue<number>;
   toolCapacity?: SourcedValue<number>;
+  /** HMC: dimensões da palete. */
+  palletSize?: SourcedValue<{ length: Millimetres; width: Millimetres }>;
+  /** HMC / 5 eixos: diâmetro e carga da mesa rotativa. */
+  rotaryTableDiameter?: SourcedValue<Millimetres>;
+  /** Pórtico: distância livre entre colunas. */
+  distanceBetweenColumns?: SourcedValue<Millimetres>;
+  /** Torno: diâmetro admissível sobre o barramento. */
+  swingOverBed?: SourcedValue<Millimetres>;
+  maxTurningDiameter?: SourcedValue<Millimetres>;
+  maxTurningLength?: SourcedValue<Millimetres>;
+  barCapacity?: SourcedValue<Millimetres>;
+  chuckSize?: SourcedValue<string>;
+  turretStations?: SourcedValue<number>;
 };
+
+export type MachineSpecKey = keyof MachineSpecs;
 
 /** Referências geométricas no referencial máquina, com todos os eixos em home. */
 export type MachineReferences = {
@@ -106,7 +134,13 @@ export type MachineReferences = {
   tableReference?: SourcedValue<Vec3>;
   /** Centro do nariz do spindle. */
   spindleCenter?: SourcedValue<Vec3>;
+  /** Centro de rotação da mesa rotativa / berço (HMC, 5 eixos). */
+  rotaryCenter?: SourcedValue<Vec3>;
+  /** Torno: referência da torreta (estação 1). */
+  turretReference?: SourcedValue<Vec3>;
 };
+
+export type MachineReferenceKey = keyof MachineReferences;
 
 export type MachineDefinition = {
   schemaVersion: typeof MACHINE_SCHEMA_VERSION;
@@ -114,7 +148,8 @@ export type MachineDefinition = {
   id: string;
   manufacturer: string;
   model: string;
-  type: MachineType;
+  /** Tipologia de origem (ver `src/data/machine-types/`). Define arquitetura e dados exigidos. */
+  typologyId: string;
   year?: number;
   controller?: string;
   /** Origem da arquitetura de eixos/componentes descrita. */

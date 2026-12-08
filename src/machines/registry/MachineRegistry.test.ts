@@ -4,8 +4,12 @@ import {
   MachineValidationError,
   componentRef,
   createDefaultRegistry,
+  buildMachine,
+  createMachineFromTypology,
   getDataGaps,
+  getTypology,
   machineCatalog,
+  machineTypologies,
   parseComponentRef,
   validateMachine,
   type MachineDefinition,
@@ -31,6 +35,10 @@ function fixture(): MachineDefinition {
     specs: {
       tableSize: { value: { length: 600, width: 400 }, source: "verified" },
       workEnvelope: { value: { x: 500, y: 500, z: 500 }, source: "verified" },
+      maxTableLoadKg: { value: 300, source: "verified" },
+      tSlots: { value: { count: 3, width: 18, pitch: 100 }, source: "verified" },
+      spindleNoseToTable: { value: { min: 100, max: 600 }, source: "verified" },
+      spindleTaper: { value: "BT40", source: "verified" },
     },
     references: {
       tableReference: { value: [0, 0, 0], source: "verified" },
@@ -48,7 +56,7 @@ describe("EP-01 · critério de aceitação", () => {
     expect(registry.list()).toHaveLength(1);
     expect(registry.getAxis("test-vmc", "X")?.limits?.value).toEqual({ min: -500, max: 0 });
     expect(registry.getComponent("test-vmc", "table")?.axisId).toBe("X");
-    expect(registry.getDataGaps("test-vmc")).toEqual([]);
+    expect(registry.getDataGaps("test-vmc").filter((g) => g.severity === "blocking")).toEqual([]);
   });
 });
 
@@ -72,7 +80,7 @@ describe("catálogo", () => {
   it("reporta a informação em falta para a Finetech SMV-1060", () => {
     const keys = getDataGaps(machineCatalog[0]).map((g) => g.key);
     expect(keys).toEqual(
-      expect.arrayContaining(["cad-file", "architecture", "travel-x", "travel-y", "travel-z", "table-reference", "spindle-center", "table-size", "work-envelope", "mass-table"]),
+      expect.arrayContaining(["cad-file", "architecture", "travel-x", "travel-y", "travel-z", "ref-tableReference", "ref-spindleCenter", "spec-tableSize", "spec-workEnvelope", "mass-table"]),
     );
   });
 });
@@ -162,5 +170,52 @@ describe("validação", () => {
     registry.register(fixture());
     expect(() => registry.register(fixture())).toThrow(/Já existe/);
     expect(() => registry.register(fixture(), { replace: true })).not.toThrow();
+  });
+});
+
+describe("tipologias", () => {
+  it("cada tipologia gera uma máquina válida e sem valores numéricos", () => {
+    expect(machineTypologies.map((t) => t.id)).toEqual(["vmc-fixed-column", "vmc-moving-column", "hmc", "gantry-fixed-bridge", "5-axis-trunnion", "lathe-2-axis"]);
+    machineTypologies.forEach((t) => {
+      const m = createMachineFromTypology(t.id, { id: `teste-${t.id}`, manufacturer: "Teste", model: t.id });
+      expect(validateMachine(m)).toEqual([]);
+      m.axes.forEach((a) => expect(a.limits).toBeUndefined());
+    });
+  });
+
+  it("a Finetech herda a arquitetura VMC de coluna fixa", () => {
+    const m = machineCatalog[0];
+    expect(m.typologyId).toBe("vmc-fixed-column");
+    expect(m.axes.map((a) => a.id)).toEqual(["X", "Y", "Z"]);
+  });
+
+  it("cadeias cinemáticas por tipologia", () => {
+    const r = new MachineRegistry();
+    ["vmc-moving-column", "hmc", "gantry-fixed-bridge", "5-axis-trunnion", "lathe-2-axis"].forEach((t) => r.register(createMachineFromTypology(t, { id: `m-${t}`, manufacturer: "T", model: t })));
+    expect(r.getAxisChain("m-vmc-moving-column", "spindle").map((a) => a.id)).toEqual(["X", "Y", "Z"]);
+    expect(r.getAxisChain("m-hmc", "rotary-table").map((a) => a.id)).toEqual(["Z", "B"]);
+    expect(r.getAxisChain("m-gantry-fixed-bridge", "spindle").map((a) => a.id)).toEqual(["Y", "Z"]);
+    expect(r.getAxisChain("m-5-axis-trunnion", "rotary-table").map((a) => a.id)).toEqual(["Y", "X", "A", "C"]);
+    expect(r.getAxisChain("m-lathe-2-axis", "turret").map((a) => a.id)).toEqual(["Z", "X"]);
+  });
+
+  it("os dados exigidos dependem da tipologia", () => {
+    const lathe = createMachineFromTypology("lathe-2-axis", { id: "torno", manufacturer: "T", model: "T" });
+    const keys = getDataGaps(lathe, getTypology("lathe-2-axis")).map((g) => g.key);
+    expect(keys).toContain("spec-swingOverBed");
+    expect(keys).toContain("ref-turretReference");
+    expect(keys).not.toContain("spec-tableSize");
+    const hmcKeys = getDataGaps(createMachineFromTypology("hmc", { id: "h", manufacturer: "T", model: "T" }), getTypology("hmc")).map((g) => g.key);
+    expect(hmcKeys).toEqual(expect.arrayContaining(["spec-palletSize", "ref-rotaryCenter", "travel-b"]));
+  });
+
+  it("aplica dados documentados por eixo e rejeita eixos fora da tipologia", () => {
+    const m = buildMachine({
+      schemaVersion: 1, id: "doc", manufacturer: "T", model: "T", typologyId: "vmc-fixed-column", specs: {}, references: {},
+      axisData: { X: { limits: { value: { min: -800, max: 0 }, source: "documented", reference: "Catálogo" } } },
+    });
+    expect(m.axes.find((a) => a.id === "X")?.limits?.value.min).toBe(-800);
+    expect(() => buildMachine({ schemaVersion: 1, id: "x", manufacturer: "T", model: "T", typologyId: "lathe-2-axis", specs: {}, references: {}, axisData: { Y: {} } })).toThrow(/não existem/);
+    expect(() => new MachineRegistry().register({ ...m, typologyId: "nao-existe" })).toThrow(/Tipologia desconhecida/);
   });
 });

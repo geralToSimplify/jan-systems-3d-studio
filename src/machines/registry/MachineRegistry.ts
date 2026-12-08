@@ -1,4 +1,5 @@
 import type { AxisId, ComponentRef, MachineAxis, MachineComponent, MachineDefinition } from "../schemas/machine";
+import { getTypology } from "../definitions/typologies";
 import { getDataGaps, validateMachine, type DataGap, type ValidationIssue } from "../schemas/validate";
 
 export class MachineValidationError extends Error {
@@ -28,6 +29,7 @@ export class MachineRegistry {
   /** Regista uma máquina. Lança `MachineValidationError` se a definição for inválida. */
   register(def: MachineDefinition, options: { replace?: boolean } = {}): MachineDefinition {
     const issues = validateMachine(def);
+    if (!getTypology(def.typologyId)) issues.push({ path: "typologyId", message: `Tipologia desconhecida "${def.typologyId}".` });
     if (issues.length) throw new MachineValidationError(def.id, issues);
     if (this.machines.has(def.id) && !options.replace) {
       throw new MachineValidationError(def.id, [{ path: "id", message: "Já existe uma máquina registada com este ID." }]);
@@ -108,7 +110,8 @@ export class MachineRegistry {
 
   /** Informação em falta para uma integração real (ficheiro CAD, cursos, referências, mesa, envelope, massas). */
   getDataGaps(machineId: string): DataGap[] {
-    return getDataGaps(this.require(machineId));
+    const def = this.require(machineId);
+    return getDataGaps(def, getTypology(def.typologyId));
   }
 
   getMovingComponents(machineId: string): MachineComponent[] {

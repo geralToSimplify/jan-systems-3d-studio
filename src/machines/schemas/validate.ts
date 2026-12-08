@@ -1,4 +1,5 @@
 import { MACHINE_SCHEMA_VERSION, type MachineDefinition } from "./machine";
+import type { MachineTypology } from "./typology";
 
 /** IDs estáveis: kebab-case, minúsculas, dígitos e hífenes; começam por letra. */
 export const STABLE_ID_PATTERN = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
@@ -83,37 +84,42 @@ export function validateMachine(def: MachineDefinition): ValidationIssue[] {
   return issues;
 }
 
-/** Item da lista de informação necessária (secção 11 do plano). */
+/** Item da lista de informação necessária (secção 11 do plano), por tipologia. */
 export type DataGap = {
-  /** Chave estável do item. */
-  key:
-    | "cad-file"
-    | "architecture"
-    | `travel-${string}`
-    | "table-reference"
-    | "spindle-center"
-    | "table-size"
-    | "work-envelope"
-    | `mass-${string}`;
+  /** Chave estável do item, p.ex. `cad-file`, `travel-x`, `spec-tableSize`, `ref-spindleCenter`, `mass-table`. */
+  key: string;
   label: string;
   /** `blocking`: impede a entrega indicada; `optional`: útil mas não bloqueia. */
   severity: "blocking" | "optional";
-  /** Entrega que precisa deste dado. */
-  neededBy: "EP-02" | "EP-04" | "EP-05" | "EP-07";
+  neededBy: "EP-02" | "EP-04" | "EP-05" | "EP-06" | "EP-07";
 };
 
-/** Lista a informação ainda em falta para avançar com uma integração real da máquina. */
-export function getDataGaps(def: MachineDefinition): DataGap[] {
+const GENERIC_SPECS: MachineTypology["requiredSpecs"] = [
+  { key: "tableSize", label: "Dimensões da mesa", neededBy: "EP-05" },
+  { key: "workEnvelope", label: "Envelope de trabalho", neededBy: "EP-05" },
+];
+const GENERIC_REFS: MachineTypology["requiredReferences"] = [
+  { key: "tableReference", label: "Posição de referência da mesa" },
+  { key: "spindleCenter", label: "Referência do centro do spindle" },
+];
+
+/**
+ * Lista a informação ainda em falta para uma integração real da máquina.
+ * Os dados exigidos dependem da tipologia (um torno não tem mesa; um HMC exige palete e centro da mesa B).
+ */
+export function getDataGaps(def: MachineDefinition, typology?: MachineTypology): DataGap[] {
   const gaps: DataGap[] = [];
   if (!def.cad?.originalFile && !def.cad?.url) gaps.push({ key: "cad-file", label: "Ficheiro CAD original", severity: "blocking", neededBy: "EP-02" });
   if (def.architectureSource === undefined) gaps.push({ key: "architecture", label: "Arquitetura dos eixos confirmada", severity: "blocking", neededBy: "EP-04" });
   def.axes.forEach((a) => {
     if (!a.limits) gaps.push({ key: `travel-${a.id.toLowerCase()}`, label: `Curso do eixo ${a.id}`, severity: "blocking", neededBy: "EP-04" });
   });
-  if (!def.references.tableReference) gaps.push({ key: "table-reference", label: "Posição de referência da mesa", severity: "blocking", neededBy: "EP-04" });
-  if (!def.references.spindleCenter) gaps.push({ key: "spindle-center", label: "Referência do centro do spindle", severity: "blocking", neededBy: "EP-04" });
-  if (!def.specs.tableSize) gaps.push({ key: "table-size", label: "Dimensões da mesa", severity: "blocking", neededBy: "EP-05" });
-  if (!def.specs.workEnvelope) gaps.push({ key: "work-envelope", label: "Envelope de trabalho", severity: "blocking", neededBy: "EP-05" });
+  (typology?.requiredReferences ?? GENERIC_REFS).forEach((r) => {
+    if (!def.references[r.key]) gaps.push({ key: `ref-${r.key}`, label: r.label, severity: "blocking", neededBy: "EP-04" });
+  });
+  (typology?.requiredSpecs ?? GENERIC_SPECS).forEach((s) => {
+    if (!def.specs[s.key]) gaps.push({ key: `spec-${s.key}`, label: s.label, severity: s.neededBy === "EP-05" ? "blocking" : "optional", neededBy: s.neededBy });
+  });
   def.components
     .filter((c) => c.motion === "moving" && !c.massKg)
     .forEach((c) => gaps.push({ key: `mass-${c.id}`, label: `Massa: ${c.name}`, severity: "optional", neededBy: "EP-07" }));

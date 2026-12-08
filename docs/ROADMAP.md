@@ -57,13 +57,30 @@ Implementado em `src/machines/` e `src/data/machines/` (sem dependências de Thr
 - `machines/schemas/validate.ts` — `validateMachine()` (coerência estrutural) e `getDataGaps()` (informação em falta).
 - `machines/registry/MachineRegistry.ts` — `register`, `get`/`require`, `list`, `getComponent`, `resolve("<máquina>/<componente>")`, `getRoot`, `getChildren`, `getPath`, `getAxisChain`, `getMovingComponents`, `getTree`, `getDataGaps`. Definições registadas ficam imutáveis.
 - `machines/definitions/catalog.ts` — carrega e regista as definições JSON.
-- `data/machines/*.json` — Finetech SMV-1060-H3L A e Finetech 1270 H3L.
+- `machines/schemas/typology.ts` + `machines/definitions/typologies.ts` — tipologias, `buildMachine()` e `createMachineFromTypology()`.
+- `data/machine-types/*.json` — templates por tipologia (arquitetura de eixos, árvore de componentes, dados exigidos).
+- `data/machines/*.json` — máquinas concretas: identificação, tipologia e apenas valores documentados (`axisData`, `specs`, `references`).
+
+### Tipologias de máquina
+
+Referencial mundo: Z vertical para cima, Y positivo para trás. Direção = deslocamento físico do componente (linear) ou eixo de rotação (rotativo).
+
+| Tipologia | Eixos (componente acionado) | Cadeia até à peça / ferramenta | Especificações exigidas | Referências exigidas |
+|---|---|---|---|---|
+| `vmc-fixed-column` — VMC coluna fixa | X mesa · Y sela · Z cabeçote | Mesa: Y → X · Spindle: Z | Mesa, envelope, carga, ranhuras T, nariz→mesa, cone | Mesa, centro do spindle |
+| `vmc-moving-column` — VMC coluna móvel | X carro · Y coluna · Z cabeçote | Mesa fixa · Spindle: X → Y → Z | Igual ao VMC | Mesa, centro do spindle |
+| `hmc` — horizontal | X coluna · Y cabeçote · Z carro da mesa · B mesa rotativa | Mesa: Z → B · Spindle: X → Y | Palete, envelope, carga, Ø interferência B, cone | Centro da mesa B, centro do spindle |
+| `gantry-fixed-bridge` — pórtico | X mesa · Y carro da travessa · Z ram | Mesa: X · Spindle: Y → Z | VMC + distância entre colunas | Mesa, centro do spindle |
+| `5-axis-trunnion` — 5 eixos berço | X · Y · Z · A berço · C mesa rotativa | Mesa: Y → X → A → C · Spindle: Z | Ø mesa rotativa, envelope, carga, nariz→mesa, cone | Pivot A/C, centro do spindle |
+| `lathe-2-axis` — torno 2 eixos | Z carro longitudinal · X carro transversal | Torreta: Z → X | Ø sobre barramento, Ø e comprimento de torneamento, passagem de barra, bucha, estações | Face da bucha, torreta |
+
+As tipologias não contêm cursos nem dimensões; cada máquina concreta documenta os seus valores.
 
 ### Regra: não inventar dados
 
 Movimentos e limites só entram quando constam da documentação. Campos não documentados ficam omitidos e aparecem em `getDataGaps()`. A validação rejeita home ou posições de referência declaradas sem curso documentado.
 
-Nas Finetech, apenas a estrutura de componentes está descrita, como hipótese VMC de coluna fixa (mesa X sobre sela Y; cabeçote Z), marcada como não confirmada.
+As Finetech estão atribuídas à tipologia `vmc-fixed-column` como hipótese por confirmar.
 
 ### Informação necessária (EP-01/EP-02)
 
