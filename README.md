@@ -1,4 +1,4 @@
-# JAN Systems — HUMMCLAMP 3D Studio
+# JAN Systems 3D Studio
 
 Aplicação web React + TypeScript + Three.js. MVP multi-produto para visualização e exploração técnica conceptual.
 
