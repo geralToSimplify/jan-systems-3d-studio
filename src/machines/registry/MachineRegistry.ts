@@ -1,5 +1,5 @@
-import type { AxisId, ComponentRef, MachineAxis, MachineComponent, MachineDefinition } from "./types";
-import { validateMachine, type ValidationIssue } from "./validate";
+import type { AxisId, ComponentRef, MachineAxis, MachineComponent, MachineDefinition } from "../schemas/machine";
+import { getDataGaps, validateMachine, type DataGap, type ValidationIssue } from "../schemas/validate";
 
 export class MachineValidationError extends Error {
   constructor(public readonly machineId: string, public readonly issues: ValidationIssue[]) {
@@ -104,6 +104,11 @@ export class MachineRegistry {
 
   getAxis(machineId: string, axisId: AxisId): MachineAxis | undefined {
     return this.machines.get(machineId)?.axes.find((a) => a.id === axisId);
+  }
+
+  /** Informação em falta para uma integração real (ficheiro CAD, cursos, referências, mesa, envelope, massas). */
+  getDataGaps(machineId: string): DataGap[] {
+    return getDataGaps(this.require(machineId));
   }
 
   getMovingComponents(machineId: string): MachineComponent[] {

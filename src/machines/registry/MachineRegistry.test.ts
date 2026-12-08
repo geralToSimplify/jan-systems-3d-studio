@@ -4,33 +4,76 @@ import {
   MachineValidationError,
   componentRef,
   createDefaultRegistry,
+  getDataGaps,
   machineCatalog,
   parseComponentRef,
   validateMachine,
   type MachineDefinition,
-} from "./index";
+} from "../index";
 
-const clone = (): MachineDefinition => structuredClone(machineCatalog[0]) as MachineDefinition;
+/** Máquina de TESTE com valores fictícios documentados — existe só nos testes, não no catálogo. */
+function fixture(): MachineDefinition {
+  const base = structuredClone(machineCatalog[0]) as MachineDefinition;
+  return {
+    ...base,
+    id: "test-vmc",
+    manufacturer: "Teste",
+    model: "VMC-TESTE",
+    architectureSource: "verified",
+    cad: { originalFile: "test-vmc.step", nodeToComponentId: {} },
+    axes: base.axes.map((a) => ({
+      ...a,
+      limits: { value: { min: -500, max: 0 }, source: "verified" as const },
+      home: { value: 0, source: "verified" as const },
+      referencePositions: [{ id: "home", name: "Referência máquina", value: 0 }],
+    })),
+    components: base.components.map((c) => (c.motion === "moving" ? { ...c, massKg: { value: 100, source: "documented" as const } } : c)),
+    specs: {
+      tableSize: { value: { length: 600, width: 400 }, source: "verified" },
+      workEnvelope: { value: { x: 500, y: 500, z: 500 }, source: "verified" },
+    },
+    references: {
+      tableReference: { value: [0, 0, 0], source: "verified" },
+      spindleCenter: { value: [0, 0, 600], source: "verified" },
+    },
+  };
+}
 
 describe("EP-01 · critério de aceitação", () => {
   it("regista e consulta uma máquina sem geometria 3D", () => {
     const registry = new MachineRegistry();
-    const def = clone();
-    expect(def.cad).toBeUndefined();
-    registry.register(def);
-
-    const machine = registry.require(def.id);
-    expect(machine.model).toBe("SMV-1060-H3L A");
+    registry.register(fixture());
+    const machine = registry.require("test-vmc");
+    expect(machine.cad?.url).toBeUndefined();
     expect(registry.list()).toHaveLength(1);
-    expect(registry.getAxis(def.id, "X")?.limits).toEqual({ min: -1000, max: 0 });
-    expect(registry.getComponent(def.id, "table")?.axisId).toBe("X");
+    expect(registry.getAxis("test-vmc", "X")?.limits?.value).toEqual({ min: -500, max: 0 });
+    expect(registry.getComponent("test-vmc", "table")?.axisId).toBe("X");
+    expect(registry.getDataGaps("test-vmc")).toEqual([]);
   });
 });
 
 describe("catálogo", () => {
   it("todas as máquinas do catálogo são válidas", () => {
     machineCatalog.forEach((m) => expect(validateMachine(m)).toEqual([]));
-    expect(createDefaultRegistry().list().length).toBe(machineCatalog.length);
+    expect(createDefaultRegistry().list().map((m) => m.id)).toEqual(["finetech-smv-1060-h3l-a", "finetech-1270-h3l"]);
+  });
+
+  it("não contém cursos, referências nem dimensões inventadas", () => {
+    machineCatalog.forEach((m) => {
+      m.axes.forEach((a) => {
+        expect(a.limits).toBeUndefined();
+        expect(a.home).toBeUndefined();
+      });
+      expect(m.specs).toEqual({});
+      expect(m.references).toEqual({});
+    });
+  });
+
+  it("reporta a informação em falta para a Finetech SMV-1060", () => {
+    const keys = getDataGaps(machineCatalog[0]).map((g) => g.key);
+    expect(keys).toEqual(
+      expect.arrayContaining(["cad-file", "architecture", "travel-x", "travel-y", "travel-z", "table-reference", "spindle-center", "table-size", "work-envelope", "mass-table"]),
+    );
   });
 });
 
@@ -68,17 +111,21 @@ describe("hierarquia e consultas", () => {
   it("as definições registadas são imutáveis", () => {
     const m = registry.require(id);
     expect(() => {
-      (m.axes[0].limits as { min: number }).min = 5;
+      (m.axes[0] as { drivesComponentId: string }).drivesComponentId = "column";
     }).toThrow();
   });
 });
 
 describe("validação", () => {
   const issuesFor = (mutate: (d: MachineDefinition) => void) => {
-    const d = clone();
+    const d = fixture();
     mutate(d);
     return validateMachine(d).map((i) => i.message).join(" | ");
   };
+
+  it("aceita a máquina de teste completa", () => {
+    expect(validateMachine(fixture())).toEqual([]);
+  });
 
   it("rejeita IDs instáveis ou duplicados", () => {
     expect(issuesFor((d) => (d.id = "Finetech SMV"))).toMatch(/ID de máquina inválido/);
@@ -91,10 +138,14 @@ describe("validação", () => {
   });
 
   it("rejeita limites e posições de referência incoerentes", () => {
-    expect(issuesFor((d) => (d.axes[0].limits = { min: 0, max: -10 }))).toMatch(/Limites inválidos/);
-    expect(issuesFor((d) => (d.axes[0].home = 50))).toMatch(/Home do eixo X fora do curso/);
-    expect(issuesFor((d) => d.axes[2].referencePositions.push({ id: "x", name: "x", value: 10 }))).toMatch(/fora do curso/);
+    expect(issuesFor((d) => (d.axes[0].limits = { value: { min: 0, max: -10 }, source: "verified" }))).toMatch(/Limites inválidos/);
+    expect(issuesFor((d) => (d.axes[0].home = { value: 50, source: "verified" }))).toMatch(/Home do eixo X fora do curso/);
+    expect(issuesFor((d) => d.axes[2].referencePositions!.push({ id: "x", name: "x", value: 10 }))).toMatch(/fora do curso/);
     expect(issuesFor((d) => (d.axes[0].direction = [2, 0, 0]))).toMatch(/não é unitária/);
+  });
+
+  it("rejeita home ou posições declaradas sem curso documentado", () => {
+    expect(issuesFor((d) => delete d.axes[1].limits)).toMatch(/sem curso documentado/);
   });
 
   it("rejeita incoerência entre eixos e componentes", () => {
@@ -105,11 +156,11 @@ describe("validação", () => {
 
   it("register lança erro detalhado e não aceita duplicados", () => {
     const registry = new MachineRegistry();
-    const bad = clone();
-    bad.axes[0].home = 99;
+    const bad = fixture();
+    bad.axes[0].home = { value: 99, source: "verified" };
     expect(() => registry.register(bad)).toThrow(MachineValidationError);
-    registry.register(clone());
-    expect(() => registry.register(clone())).toThrow(/Já existe/);
-    expect(() => registry.register(clone(), { replace: true })).not.toThrow();
+    registry.register(fixture());
+    expect(() => registry.register(fixture())).toThrow(/Já existe/);
+    expect(() => registry.register(fixture(), { replace: true })).not.toThrow();
   });
 });

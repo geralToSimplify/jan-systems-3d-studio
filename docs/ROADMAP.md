@@ -13,22 +13,77 @@ Oito entregas, cada uma validada no fim antes de avançar para a seguinte.
 | EP-07 | Collision & Interference Engine | Identificar interferências geométricas em posições de teste conhecidas | Por iniciar |
 | EP-08 | Engineering Export (BOM, relatório técnico, configuração, vistas) | Produzir um dossier de configuração da máquina e do setup | Por iniciar |
 
+## Estrutura-alvo
+
+A estrutura atual evolui gradualmente para esta arquitetura. As pastas só são criadas quando a entrega correspondente as usar.
+
+```
+src/
+├── app/            (App.tsx, routes/)
+├── components/     (machine/, assembly/, inspector/, controls/)
+├── engine/         (core/, camera/, interaction/, animation/, collision/)
+├── cad/            (import/, conversion/, mapping/, validation/)
+├── machines/       (registry/, schemas/, definitions/, kinematics/)
+├── products/       (zero-point/, pallets/, vises/, fixtures/, accessories/)
+├── assembly/       (interfaces/, constraints/, setup/)
+├── engineering/    (units/, validation/, export/)
+└── data/           (machines/, products/)
+public/models/      (machines/, products/)
+```
+
+## Tecnologias
+
+| Necessidade | Tecnologia |
+|---|---|
+| Aplicação | React + TypeScript |
+| Visualização 3D | Three.js |
+| Formato de visualização | GLB / glTF |
+| Conversão CAD | Open CASCADE ou exportação CAD |
+| Importação de glTF | GLTFLoader |
+| Transformações | Three.js Object3D / Matrix4 |
+| Colisões iniciais | Three.js Box3 / BVH |
+| Validação de geometria | Pipeline CAD antes da conversão |
+| Testes | Vitest + Playwright |
+| Persistência inicial | JSON e IndexedDB |
+| Exportação técnica | PDF / CSV / JSON |
+
+A deteção de colisões evolui de caixas envolventes para testes geométricos mais rigorosos. A verificação visual não substitui uma simulação CNC validada nem um sistema de prevenção de colisões certificado.
+
 ## EP-01 — Machine Registry
 
-Código em `src/machines/` (sem dependências de Three.js nem do DOM):
+Implementado em `src/machines/` e `src/data/machines/` (sem dependências de Three.js nem do DOM):
 
-- `types.ts` — `MachineDefinition`, `MachineAxis`, `MachineComponent`, `MachineLimits`, `DataConfidence`.
-- `validate.ts` — `validateMachine()`: IDs estáveis (kebab-case), unicidade, raiz única, pais existentes, ausência de ciclos, limites `min < max`, home e posições de referência dentro do curso, direções unitárias, coerência eixo ↔ componente, mapeamento CAD.
-- `registry.ts` — `MachineRegistry`: `register`, `get`/`require`, `list`, `getComponent`, `resolve("<máquina>/<componente>")`, `getRoot`, `getChildren`, `getPath`, `getAxisChain`, `getMovingComponents`, `getTree`. Definições registadas ficam imutáveis.
-- `catalog.ts` — catálogo inicial: Finetech SMV-1060-H3L A e Finetech 1270 H3L (estrutura VMC: base → sela (Y) → mesa (X); base → coluna → cabeçote (Z) → fuso).
+- `machines/schemas/machine.ts` — `MachineDefinition`, `MachineAxis`, `MachineComponent`, `MachineSpecs`, `MachineReferences`. Cada valor técnico é `SourcedValue` com origem `verified` ou `documented` e referência ao documento.
+- `machines/schemas/validate.ts` — `validateMachine()` (coerência estrutural) e `getDataGaps()` (informação em falta).
+- `machines/registry/MachineRegistry.ts` — `register`, `get`/`require`, `list`, `getComponent`, `resolve("<máquina>/<componente>")`, `getRoot`, `getChildren`, `getPath`, `getAxisChain`, `getMovingComponents`, `getTree`, `getDataGaps`. Definições registadas ficam imutáveis.
+- `machines/definitions/catalog.ts` — carrega e regista as definições JSON.
+- `data/machines/*.json` — Finetech SMV-1060-H3L A e Finetech 1270 H3L.
+
+### Regra: não inventar dados
+
+Movimentos e limites só entram quando constam da documentação. Campos não documentados ficam omitidos e aparecem em `getDataGaps()`. A validação rejeita home ou posições de referência declaradas sem curso documentado.
+
+Nas Finetech, apenas a estrutura de componentes está descrita, como hipótese VMC de coluna fixa (mesa X sobre sela Y; cabeçote Z), marcada como não confirmada.
+
+### Informação necessária (EP-01/EP-02)
+
+| Item | Necessário para | Finetech SMV-1060-H3L A |
+|---|---|---|
+| Modelo e fabricante | EP-01 | Registado |
+| Ficheiro CAD original | EP-02 | Em falta |
+| Arquitetura dos eixos | EP-04 | Hipótese por confirmar |
+| Cursos X, Y, Z | EP-04 | Em falta |
+| Posição de referência da mesa | EP-04 | Em falta |
+| Referência do centro do spindle | EP-04 | Em falta |
+| Dimensões da mesa | EP-05 | Em falta |
+| Envelope de trabalho | EP-05 | Em falta |
+| Massa dos subconjuntos | EP-07 (opcional) | Em falta |
 
 ### Convenções
 
 - Unidades: mm. Referencial máquina com Z vertical. `direction` = deslocamento físico do componente para valor de eixo positivo.
-- Coordenadas estilo Fanuc: home em 0, curso negativo.
 - IDs de máquina e componente são estáveis: nunca renomear nem reutilizar; o EP-03 liga os nós CAD a estes IDs.
-- `confidence`: `verified` / `nominal` / `placeholder`. Os cursos das Finetech estão como `placeholder` até confirmação na placa ou no manual.
 
 ### Validação
 
-`npm test` executa os testes do registo (também correm no workflow antes do build).
+`npm test` executa os testes (também correm no workflow antes do build). O critério de aceitação é verificado com uma máquina de teste fictícia, que existe apenas nos testes.

@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "id": "finetech-smv-1060-h3l-a",
+  "manufacturer": "Finetech",
+  "model": "SMV-1060-H3L A",
+  "type": "vmc",
+  "year": 2017,
+  "axes": [
+    {
+      "id": "X",
+      "kind": "linear",
+      "direction": [
+        -1,
+        0,
+        0
+      ],
+      "drivesComponentId": "table"
+    },
+    {
+      "id": "Y",
+      "kind": "linear",
+      "direction": [
+        0,
+        -1,
+        0
+      ],
+      "drivesComponentId": "saddle"
+    },
+    {
+      "id": "Z",
+      "kind": "linear",
+      "direction": [
+        0,
+        0,
+        1
+      ],
+      "drivesComponentId": "spindle-head"
+    }
+  ],
+  "components": [
+    {
+      "id": "base",
+      "name": "Base / barramento",
+      "role": "base",
+      "parentId": null,
+      "motion": "fixed"
+    },
+    {
+      "id": "saddle",
+      "name": "Carro transversal (sela)",
+      "role": "saddle",
+      "parentId": "base",
+      "motion": "moving",
+      "axisId": "Y"
+    },
+    {
+      "id": "table",
+      "name": "Mesa",
+      "role": "table",
+      "parentId": "saddle",
+      "motion": "moving",
+      "axisId": "X"
+    },
+    {
+      "id": "column",
+      "name": "Coluna",
+      "role": "column",
+      "parentId": "base",
+      "motion": "fixed"
+    },
+    {
+      "id": "spindle-head",
+      "name": "Cabeçote",
+      "role": "spindle-head",
+      "parentId": "column",
+      "motion": "moving",
+      "axisId": "Z"
+    },
+    {
+      "id": "spindle",
+      "name": "Spindle",
+      "role": "spindle",
+      "parentId": "spindle-head",
+      "motion": "fixed"
+    },
+    {
+      "id": "tool-changer",
+      "name": "Trocador de ferramentas",
+      "role": "tool-changer",
+      "parentId": "column",
+      "motion": "fixed"
+    },
+    {
+      "id": "enclosure",
+      "name": "Carenagem",
+      "role": "enclosure",
+      "parentId": "base",
+      "motion": "fixed"
+    }
+  ],
+  "specs": {},
+  "references": {},
+  "notes": [
+    "Arquitetura VMC de coluna fixa (mesa em X sobre sela em Y; cabeçote em Z) é uma hipótese estrutural por confirmar. Cursos, referências, mesa e envelope não documentados — não inventados."
+  ]
+}
