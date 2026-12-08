@@ -74,25 +74,25 @@ export default function App() {
         </div>
       </header>
 
-      <aside className={`sidebar ${mobileMenu ? "open" : ""}`}>
-        <div className="side-heading"><span>CATÁLOGO</span><span className="count">{products.length.toString().padStart(2, "0")}</span></div>
-        <div className="product-list">
-          {products.map((item) => (
-            <button key={item.id} className={`product-item ${product.id === item.id ? "active" : ""}`} onClick={() => { changeProduct(item); setMobileMenu(false); }}>
-              <span className="product-icon"><Box size={17} /></span>
-              <span className="product-copy"><strong>{item.name}</strong><small>{item.family}</small></span>
-              <span className="item-chevron">›</span>
-            </button>
-          ))}
-        </div>
-        <div className="side-bottom">
-          <div className="side-heading">PLATAFORMA <span className="count">JAN</span></div>
-          <div className="side-note">As configurações deste estúdio são guardadas neste navegador.</div>
-          <div className="side-status"><span /> Motor 3D ativo</div>
-        </div>
-      </aside>
 
       <section className="workspace">
+        <aside className={`sidebar ${mobileMenu ? "open" : ""}`}>
+          <div className="side-heading"><span>CATÁLOGO</span><span className="count">{products.length.toString().padStart(2, "0")}</span></div>
+          <div className="product-list">
+            {products.map((item) => (
+              <button key={item.id} className={`product-item ${product.id === item.id ? "active" : ""}`} onClick={() => { changeProduct(item); setMobileMenu(false); }}>
+                <span className="product-icon"><Box size={17} /></span>
+                <span className="product-copy"><strong>{item.name}</strong><small>{item.family}</small></span>
+                <span className="item-chevron">›</span>
+              </button>
+            ))}
+          </div>
+          <div className="side-bottom">
+            <div className="side-heading">PLATAFORMA <span className="count">JAN</span></div>
+            <div className="side-note">As configurações deste estúdio são guardadas neste navegador.</div>
+            <div className="side-status"><span /> Motor 3D ativo</div>
+          </div>
+        </aside>
         <div className="viewer">
           <Scene key={product.id} product={product} jawOpening={jaw} exploded={exploded} weather={weather} intensity={intensity} wind={wind} sunElevation={sun} cameraPreset={camera} selectedPart={selectedPart} onSelectPart={setSelectedPart} />
           <div className="viewer-gradient" />
